@@ -30,7 +30,7 @@ Use this when creating or reviewing source generator project files, analyzer NuG
 </Project>
 ```
 
-- `netstandard2.0` is required so the generator loads in both .NET (SDK) and .NET Framework (Visual Studio) compiler hosts. It has no implicit usings, `HashCode`, or `IsExternalInit`; see PolySharp below.
+- `netstandard2.0` is required so the generator loads in both .NET (SDK) and .NET Framework (Visual Studio) compiler hosts. It lacks modern C# support types such as `IsExternalInit`; see PolySharp below.
 - `EnforceExtendedAnalyzerRules` turns on analyzer-author rules (for example banning file I/O and non-portable APIs in generator code).
 - `PackageReference` items omit `Version` here because many repositories use central package management; add versions otherwise.
 
@@ -63,6 +63,7 @@ Pin `Microsoft.CodeAnalysis.CSharp` to the lowest version whose APIs the generat
 <None Include="$(PkgNewtonsoft_Json)\lib\netstandard2.0\*.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
 ```
 
+- **Source-only packages** (for example PolySharp and `PolyType.Roslyn` 2.0.0-rc.4+) compile into the generator assembly. Reference them with `PrivateAssets="all"`; there is no DLL to pack.
 - **Consumer runtime dependencies** (types the generated code uses) are ordinary public package dependencies or a companion `lib/<tfm>` assembly.
 
 ## PolySharp and Modern CSharp
@@ -73,7 +74,17 @@ Use PolySharp when the generator implementation needs records, `init`, required 
 <PackageReference Include="PolySharp" PrivateAssets="all" />
 ```
 
-Keep PolySharp private and follow the repository's central package versioning pattern. PolySharp does not provide `System.HashCode`; vendor one if equality helpers need it.
+Keep PolySharp private and follow the repository's central package versioning pattern. For `System.HashCode`, see `pipeline-design.md` (Models and Equality).
+
+## PolyType.Roslyn
+
+`PolyType.Roslyn` supplies `SourceWriter` and the `ImmutableEquatable*` collections. Since `2.0.0-rc.4` it is source-only, so a private reference is enough:
+
+```xml
+<PackageReference Include="PolyType.Roslyn" PrivateAssets="all" />
+```
+
+Its code compiles into the generator assembly; no `GeneratePathProperty` or `analyzers/dotnet/cs` entry is needed. Versions before `2.0.0-rc.4` ship a DLL: upgrade, or pack that DLL as a generation-time dependency (see above).
 
 ## Marker Attribute Distribution
 
@@ -141,6 +152,7 @@ Adjust the relative output paths to the repository's layout (for example artifac
 - The generator DLL is under an analyzer path, not only `lib/`.
 - `IncludeBuildOutput=false` prevents normal consumer references to the generator DLL.
 - The Roslyn package version matches the intended minimum SDK.
+- Every DLL the generator loads at generation time is packed beside it under the analyzer path; source-only packages (such as `PolyType.Roslyn` 2.0.0-rc.4+) need no entry.
 - Companion runtime types are available under `lib/<tfm>` when generated public APIs expose them.
 - `.props`/`.targets` are under `build/` (and `buildTransitive/` if needed) and named after the package ID.
 - Package tests install the built `.nupkg`, not only the project reference.

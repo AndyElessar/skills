@@ -148,6 +148,21 @@ Use integration tests when generated code must compile and run as part of a real
 
 Integration tests should cover the public behavior of generated code, not only the generated text. IDEs cache loaded analyzers; after changing the generator, restart the IDE (or build from the CLI) before trusting IDE results.
 
+To keep generated files in source control for review, write them to disk and exclude that folder from compilation:
+
+```xml
+<PropertyGroup>
+  <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+  <CompilerGeneratedFilesOutputPath>Generated</CompilerGeneratedFilesOutputPath>
+</PropertyGroup>
+
+<ItemGroup>
+  <Compile Remove="$(CompilerGeneratedFilesOutputPath)/**/*.cs" />
+</ItemGroup>
+```
+
+When the project multi-targets, include `$(TargetFramework)` in the output path so each framework's output stays separate.
+
 ## Package Tests
 
 Use package tests before shipping a NuGet generator. Restore from a local package source and isolate the package cache so stale global packages cannot hide package layout bugs.

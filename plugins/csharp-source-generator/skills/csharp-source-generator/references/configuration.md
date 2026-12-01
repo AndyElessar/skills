@@ -107,7 +107,7 @@ if (languageVersion >= (LanguageVersion)1300)
 
 ## Interceptors
 
-Interceptors require explicit consumer opt-in through allowed namespaces. If a package exposes one boolean setting, use a `.targets` file to append interceptor namespaces after consumer properties have been evaluated. Set both properties so older SDKs that only know the preview name keep working.
+Interceptors require explicit consumer opt-in through allowed namespaces. If a package exposes one boolean setting, use a `.targets` file to append interceptor namespaces after consumer properties have been evaluated. `InterceptorsPreviewNamespaces` is a compatibility alias; when both are set, the compiler concatenates them. Set both so older SDKs that only know the preview name keep working.
 
 ```xml
 <Project InitialTargets="MyGenerator_ConfigureInterceptors">

@@ -24,7 +24,7 @@ Series index: [andrewlock.net/series/creating-a-source-generator](https://andrew
 | 3 | Analyzer project references, NuGet layout, local package source, isolated restore | `testing.md`, `project-packaging.md` |
 | 4 | Reading marker attribute named and constructor arguments | `pipeline-design.md` |
 | 5 | Namespaces and nested/generic type hierarchies | `generated-code-template.md` |
-| 6 | `EmitCompilerGeneratedFiles`, output path, `Compile Remove`, per-TFM output | `SKILL.md` |
+| 6 | `EmitCompilerGeneratedFiles`, output path, `Compile Remove`, per-TFM output | `testing.md` |
 | 7-8 | Marker attribute distribution, `CS0436`, companion assembly, `[Conditional]`, `ExcludeAssets` | `project-packaging.md` |
 | 9 | Performance pitfalls: FAWMN, symbols/syntax in models, collections, `CompilationProvider`, diagnostics, `RegisterImplementationSourceOutput`, reflection | `SKILL.md`, `pipeline-design.md` |
 | 10 | Cacheability tests with tracking names | `testing.md` |
@@ -40,6 +40,12 @@ Series index: [andrewlock.net/series/creating-a-source-generator](https://andrew
 | --- | --- | --- |
 | [dotnet/runtime#124994](https://github.com/dotnet/runtime/pull/124994) | Split diagnostic pipeline, `CompilationProvider` at the output step, `Location.Create(tree, span)` so `#pragma` suppression works | `SKILL.md`, `pipeline-design.md`, `testing.md` |
 | [dotnet/roslyn#68291](https://github.com/dotnet/roslyn/issues/68291) | `Diagnostic` and `Location` are not value-equatable; store diagnostic data in value records | `pipeline-design.md` |
+
+## Libraries
+
+| Link | Topic | Where in this skill |
+| --- | --- | --- |
+| [PolyType.Roslyn API](https://eiriktsarpalis.github.io/PolyType/api/PolyType.Roslyn.html) | `SourceWriter`, `ImmutableEquatable*` collections; source-only package since `2.0.0-rc.4` | `SKILL.md`, `project-packaging.md`, `pipeline-design.md`, `generated-code-template.md` |
 
 ## Known Corrections to the Sources
 

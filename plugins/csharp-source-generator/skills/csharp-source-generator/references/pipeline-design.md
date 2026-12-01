@@ -78,7 +78,7 @@ Instead, require an explicit marker attribute on the target and write an analyze
 - Use `record` / `readonly record struct` models made of strings, primitives, enums, and other equatable models.
 - Never store `ISymbol` (never equatable, and it roots whole compilations in memory). Avoid `SyntaxNode`, `Location`, `SemanticModel`, and `Compilation`.
 - Arrays, `List<T>`, and `ImmutableArray<T>` compare by reference. Wrap them in a structural type such as `EquatableArray<T>` (CommunityToolkit pattern) or `PolyType.Roslyn`'s `ImmutableEquatableArray<T>`.
-- `netstandard2.0` has no `System.HashCode`; vendor a small implementation or use one from a helper package when implementing `GetHashCode`.
+- `netstandard2.0` has no `System.HashCode`, and PolySharp does not polyfill it. Vendor a small implementation or use one from a helper package when implementing `GetHashCode`.
 - One exception: reading per-tree `AnalyzerConfigOptions` needs the `SyntaxTree`. Combine, read the option, and drop the tree in the very next `Select`.
 
 ## Diagnostics as Cacheable Data

@@ -155,13 +155,7 @@ The `version` and `data` arguments are opaque location data. Do not generate the
 
 ## Configuration
 
-Consumer projects must opt in to namespaces that contain interceptors.
-
-```xml
-<InterceptorsNamespaces>$(InterceptorsNamespaces);MyGeneratorPackage.Generated</InterceptorsNamespaces>
-```
-
-`InterceptorsPreviewNamespaces` is a compatibility alias. When both properties are set, the compiler concatenates them. Package authors can use a `.targets` file to append the generator-owned namespace when a generator-specific opt-in property is enabled.
+Consumer projects must opt in to the namespaces that contain interceptors. See `configuration.md` (Interceptors) for the properties and a package `.targets` file that appends the namespace.
 
 ## Diagnostics and Editor Experience
 
@@ -188,7 +182,7 @@ Consumer projects must opt in to namespaces that contain interceptors.
 - The generated namespace is owned by the package and is included in `InterceptorsNamespaces`.
 - Attribute definitions are file-local or otherwise proven conflict-free.
 - Generated methods satisfy signature, receiver, generic, nullability, and accessibility rules.
-- Tests include generated source, real compiler substitution, NuGet configuration, and at least one negative case.
+- Every item in the Testing Checklist is covered.
 
 ## References
 

@@ -18,7 +18,7 @@ Use this skill to design, implement, review, debug, or test C# source generators
     - Generated source formatting: `assets/generated-code-template.md`.
     - Pipeline shape, operators, caching, diagnostics carried through the pipeline, output registrations, or pre-compilation outputs: `references/pipeline-design.md`.
     - Project files, Roslyn version baseline, analyzer package layout, marker attribute distribution, PolySharp, or analyzer dependencies: `references/project-packaging.md`.
-    - Snapshot, integration, package, or cacheability tests: `references/testing.md`.
+    - Snapshot, integration, package, or cacheability tests, or persisting generated files for review: `references/testing.md`.
     - MSBuild properties, analyzer config, language version, `.props`/`.targets`, or interceptor namespace opt-in: `references/configuration.md`.
     - Interceptor applicability, Roslyn APIs, generated code shape, or interceptor tests: `references/interceptors.md`.
     - Tracing a rule back to its source article: `references/source-map.md`.
@@ -26,22 +26,12 @@ Use this skill to design, implement, review, debug, or test C# source generators
 
 When complete, return the implemented change or review findings, the validation performed, and any remaining generator risks such as missing diagnostics, unstable ordering, untested package layout, or unverified cacheability.
 
-## Core Priorities
-
-When the rules below compete for attention, prioritize these defaults first:
-
-- Choose incremental generators and cheap activation triggers.
-- Flow cacheable, generator-owned value models through providers.
-- Emit deterministic, nullable-aware generated source with stable hint names.
-- Report precise diagnostics without breaking incremental cacheability.
-- Validate with the narrowest snapshot, integration, package, or build check that proves the change.
-
 ## Core Rules
 
 ### Incremental Pipeline
 
 - Implement new generators with `IIncrementalGenerator`. `Initialize` defines providers only; do not store per-compilation state on the generator instance.
-- Use `ForAttributeWithMetadataName` (Roslyn 4.4+) for attribute-driven generation. It is roughly 99x cheaper than `CreateSyntaxProvider` because Roslyn indexes attribute names before your predicate runs. Generic attributes use their arity in the metadata name (``"Ns.MyAttribute`1"``).
+- Use `ForAttributeWithMetadataName` (Roslyn 4.4+) for attribute-driven generation; it is far cheaper than `CreateSyntaxProvider`.
 - Keep syntax predicates purely syntactic and selective. The predicate runs for every node in changed files on every edit; the transform reruns for every selected node on every edit.
 - Do not trigger on types that directly or indirectly implement an interface, inherit from a base type, or inherit a marker attribute. These scans cannot be incremental and hurt IDE performance for every user; require an explicit attribute and use an analyzer to enforce other requirements.
 - Convert `SyntaxNode`, `ISymbol`, `SemanticModel`, `Compilation`, and `Location` values into small equatable models inside the transform. Symbols are never equatable and root old compilations in memory.
@@ -72,24 +62,22 @@ When the rules below compete for attention, prioritize these defaults first:
 - When the minimum supported Roslyn is 4.14+ (.NET SDK 9.0.300+), generate marker attributes in `RegisterPostInitializationOutput`, call `AddEmbeddedAttributeDefinition()`, and apply `[global::Microsoft.CodeAnalysis.EmbeddedAttribute]` to avoid `CS0436` across `[InternalsVisibleTo]` projects.
 - Use a companion attributes assembly packed into the generator package when older SDKs must be supported or when generated public APIs expose package-defined types.
 - Keep marker attributes `sealed`, give them an explicit `AttributeUsage`, and use their fully qualified metadata name in `ForAttributeWithMetadataName`. Consider `[Conditional("...")]` so the marker does not appear in consumer metadata.
-- In the transform, read `GeneratorAttributeSyntaxContext.Attributes`; handle both `ConstructorArguments` and `NamedArguments`, and skip targets whose arguments have `TypedConstantKind.Error`.
 
 ### Helper Libraries
 
 - `PolySharp` polyfills modern C# language features (records, `init`, required members, collection expressions, etc.) so the generator project can stay on `netstandard2.0` for analyzer host compatibility while writing modern C#. Reference it with `PrivateAssets="all"` so it does not flow to consumers.
-- `PolyType.Roslyn` provides reusable building blocks specifically for source generators: `SourceWriter` for indented code emission, and `ImmutableEquatableArray<T>` / `ImmutableEquatableDictionary<TKey, TValue>` / `ImmutableEquatableSet<T>` for collections with structural equality. Prefer these over hand-rolling equivalents unless the repository already has its own implementations.
+- `PolyType.Roslyn` provides reusable building blocks specifically for source generators: `SourceWriter` for indented code emission, and `ImmutableEquatableArray<T>` / `ImmutableEquatableDictionary<TKey, TValue>` / `ImmutableEquatableSet<T>` for collections with structural equality. Prefer these over hand-rolling equivalents unless the repository already has its own implementations. Since `2.0.0-rc.4` it is source-only: reference it with `PrivateAssets="all"` and no DLL packing is needed.
 
 ### Configuration and Compatibility
 
 - Read generator settings through `AnalyzerConfigOptionsProvider`. Global MSBuild properties are exposed as `build_property.<Name>`; values pass through an editorconfig file, so `;`-separated lists need transport encoding.
 - Expose custom MSBuild settings with `CompilerVisibleProperty`; package `build/<PackageId>.props` or `.targets` files when a NuGet package should configure this automatically.
-- Check `LanguageVersion` before generating syntax that requires newer C# features. Future language versions may appear as enum numeric values unknown to the referenced Roslyn package, and `preview` arrives unmapped as `LanguageVersion.Preview`.
-- The referenced `Microsoft.CodeAnalysis.CSharp` version is the consumer's minimum SDK (4.4 → 7.0.100, 4.11 → 8.0.400, 4.14 → 9.0.300). Add multi-Roslyn packaging only when there is a real compatibility requirement; it adds project, package, and test complexity.
+- Check `LanguageVersion` before generating syntax that requires newer C# features.
+- The referenced `Microsoft.CodeAnalysis.CSharp` version is the consumer's minimum SDK. Add multi-Roslyn packaging only when there is a real compatibility requirement; it adds project, package, and test complexity.
 
 ### Packaging and Tests
 
 - Target `netstandard2.0`, set `EnforceExtendedAnalyzerRules=true`, pack generator assemblies under `analyzers/dotnet/cs` or version-specific analyzer folders, and set `IncludeBuildOutput=false` so consumers do not reference the generator assembly as a normal library.
-- If generated output should be reviewed in source control, use `EmitCompilerGeneratedFiles`, set `CompilerGeneratedFilesOutputPath`, and exclude that output from compilation with `Compile Remove`.
 - Test positive generation (including that the updated compilation has no errors), invalid input diagnostics, deterministic ordering, and package layout. Use Verify or the repository's snapshot tool for generated source.
 - Add integration tests that reference the generator as an analyzer. For shipped packages, test the `.nupkg` from a local package source with isolated restore packages to avoid local NuGet cache pollution.
 - For performance-sensitive generators, add `WithTrackingName` to important pipeline stages, enable `trackIncrementalGeneratorSteps`, and test that a second run on a cloned compilation reuses cached outputs.
@@ -106,16 +94,8 @@ When the rules below compete for attention, prioritize these defaults first:
 - Package layout and Roslyn version match analyzer loading rules and the intended minimum SDK.
 - Tests include snapshot output, a cacheability check, and at least one compiler integration path.
 
-## References
+## External References
 
-- `assets/incremental-generator-template.md` for a minimal incremental generator skeleton.
-- `assets/generated-code-template.md` for stable generated C# output templates.
-- `references/pipeline-design.md` for operators, caching, diagnostics models, output registrations, and pre-compilation outputs.
-- `references/project-packaging.md` for project files, Roslyn version baselines, and NuGet analyzer package patterns.
-- `references/testing.md` for snapshot, integration, package, and cacheability test guidance.
-- `references/configuration.md` for analyzer config, MSBuild properties, language version, and interceptor namespace opt-in.
-- `references/interceptors.md` for interceptor use cases, implementation rules, generated code examples, and tests.
-- `references/source-map.md` for a map from source articles to the rules in this skill.
 - [Incremental Generators](https://github.com/dotnet/roslyn/blob/main/docs/features/incremental-generators.md)
 - [Incremental Generators Cookbook](https://github.com/dotnet/roslyn/blob/main/docs/features/incremental-generators.cookbook.md)
 - [Pre-Compilation Source Outputs](https://github.com/dotnet/roslyn/blob/main/docs/features/pre-compilation-source-outputs.md)
