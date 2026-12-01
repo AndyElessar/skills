@@ -40,14 +40,18 @@ Pin `Microsoft.CodeAnalysis.CSharp` to the lowest version whose APIs the generat
 
 | Roslyn package | Minimum .NET SDK | Minimum Visual Studio | Notable generator APIs |
 | --- | --- | --- | --- |
-| 4.0 | 6.0.100 | 17.0 | `IIncrementalGenerator` |
-| 4.4 | 7.0.100 | 17.4 | `ForAttributeWithMetadataName` |
-| 4.8 | 8.0.100 | 17.8 | |
-| 4.11 | 8.0.400 | 17.11 | `GetInterceptableLocation`, `InterceptsLocation(version, data)` |
-| 4.12 | 9.0.100 | 17.12 | |
-| 4.14 | 9.0.300 | 17.14 | `AddEmbeddedAttributeDefinition()` |
+| 4.0.1 | 6.0.100 | 2022 17.0 | `IIncrementalGenerator` |
+| 4.4.0 | 7.0.100 | 2022 17.4 | `ForAttributeWithMetadataName` |
+| 4.8.0 | 8.0.100 | 2022 17.8 | |
+| 4.11.0 | 8.0.400 | 2022 17.11 | `GetInterceptableLocation`, `InterceptsLocation(version, data)` |
+| 4.12.0 | 9.0.100 | 2022 17.12 | |
+| 4.14.0 | 9.0.300 | 2022 17.14 | `AddEmbeddedAttributeDefinition()` |
+| 5.0.0 | 10.0.100 | 2026 18.0 | |
 
-Newer bands follow the same pattern; check [Roslyn version support](https://learn.microsoft.com/visualstudio/extensibility/roslyn-version-support) before choosing a newer baseline.
+- Use the exact package versions above; some bands never shipped a `.0` release (for example 4.0.1, 4.3.1, 4.9.2).
+- Each .NET SDK feature band (`x.y.100`, `x.y.200`, ...) ships with one Roslyn minor version, so intermediate bands (for example 4.9 → 8.0.200, 4.10 → 8.0.300, 4.13 → 9.0.200) follow the same pattern.
+- Roslyn 5.0 is the first Visual Studio 2026 baseline. Choosing it drops all Visual Studio 2022 users, so only target it when the generator needs an API that is missing from 4.14.
+- Check [Roslyn version support](https://learn.microsoft.com/visualstudio/extensibility/roslyn-version-support) for the full Visual Studio mapping before choosing a newer baseline.
 
 ## Generator Dependencies
 

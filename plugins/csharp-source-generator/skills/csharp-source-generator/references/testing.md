@@ -84,6 +84,8 @@ Snapshot generated trees, hint names, and diagnostics. Avoid snapshotting unrela
 - Include at least one negative test for invalid input.
 - Assert diagnostic ID, severity, message arguments, and closest useful location.
 - Verify that valid targets still generate when another target reports a diagnostic.
+- Verify that `#pragma warning disable` around the offending declaration suppresses only that occurrence. This test fails when locations are created from a path and a span alone.
+- Verify that moving a span (for example, inserting a blank line above a diagnosed target) leaves the source-generation steps `Cached` or `Unchanged`. This proves that diagnostics run in their own pipeline.
 
 ## Cacheability Tests
 

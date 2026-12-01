@@ -14,14 +14,14 @@ Use this skill to design, implement, review, debug, or test C# source generators
 3. If the activation model is unclear, ask only for the missing trigger: attribute-driven, syntax-driven, additional-file-driven, analyzer-config-driven, interceptor-driven, or compilation-wide.
 4. Do not implement or refactor a generator pipeline until all three are known: the activation trigger, the generated API shape, and the validation strategy.
 5. Load the smallest supporting file needed for the task:
-	- New generator skeleton: `assets/incremental-generator-template.md`.
-	- Generated source formatting: `assets/generated-code-template.md`.
-	- Pipeline shape, operators, caching, diagnostics carried through the pipeline, output registrations, or pre-compilation outputs: `references/pipeline-design.md`.
-	- Project files, Roslyn version baseline, analyzer package layout, marker attribute distribution, PolySharp, or analyzer dependencies: `references/project-packaging.md`.
-	- Snapshot, integration, package, or cacheability tests: `references/testing.md`.
-	- MSBuild properties, analyzer config, language version, `.props`/`.targets`, or interceptor namespace opt-in: `references/configuration.md`.
-	- Interceptor applicability, Roslyn APIs, generated code shape, or interceptor tests: `references/interceptors.md`.
-	- Tracing a rule back to its source article: `references/source-map.md`.
+    - New generator skeleton: `assets/incremental-generator-template.md`.
+    - Generated source formatting: `assets/generated-code-template.md`.
+    - Pipeline shape, operators, caching, diagnostics carried through the pipeline, output registrations, or pre-compilation outputs: `references/pipeline-design.md`.
+    - Project files, Roslyn version baseline, analyzer package layout, marker attribute distribution, PolySharp, or analyzer dependencies: `references/project-packaging.md`.
+    - Snapshot, integration, package, or cacheability tests: `references/testing.md`.
+    - MSBuild properties, analyzer config, language version, `.props`/`.targets`, or interceptor namespace opt-in: `references/configuration.md`.
+    - Interceptor applicability, Roslyn APIs, generated code shape, or interceptor tests: `references/interceptors.md`.
+    - Tracing a rule back to its source article: `references/source-map.md`.
 6. Keep changes deterministic and validate with the narrowest generator, snapshot, integration, package, or build check available.
 
 When complete, return the implemented change or review findings, the validation performed, and any remaining generator risks such as missing diagnostics, unstable ordering, untested package layout, or unverified cacheability.
@@ -57,7 +57,7 @@ When the rules below compete for attention, prioritize these defaults first:
 - Prefer `readonly record struct` or sealed record models with value equality. Arrays, `List<T>`, and `ImmutableArray<T>` compare by reference; use structural wrappers such as `EquatableArray<T>` / `ImmutableEquatableArray<T>`.
 - Treat invalid user input as diagnosable data. Report precise diagnostics at the closest useful location and continue generating valid outputs.
 - Prefer shipping a separate analyzer to report diagnostics. Analyzers do not participate in incremental code generation, so they cannot break generator caching or produce stale diagnostics tied to cached pipeline state.
-- Only report diagnostics from inside the generator when the diagnostic depends on data the generator has already extracted. Carry cacheable diagnostic data (descriptor, file path, text span, line span, string arguments) in a split pipeline and create `Diagnostic` instances at the output edge.
+- Only report diagnostics from inside the generator when the diagnostic depends on data the generator has already extracted. Carry cacheable diagnostic data (descriptor, file path, text span, line span, string arguments) in a split pipeline and create `Diagnostic` instances at the output edge. At that step, combine with `CompilationProvider` and rebuild locations with `Location.Create(tree, span)`, so that `#pragma` suppression works.
 
 ### Generated Code
 

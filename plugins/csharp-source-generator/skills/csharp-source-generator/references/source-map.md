@@ -34,6 +34,13 @@ Series index: [andrewlock.net/series/creating-a-source-generator](https://andrew
 | 14 | Multiple Roslyn/SDK versions, split projects, pack project, multi-SDK tests | `project-packaging.md`, `testing.md` |
 | 15 | `[Embedded]` and `AddEmbeddedAttributeDefinition()` (Roslyn 4.14 / SDK 9.0.300) | `SKILL.md`, `project-packaging.md` |
 
+## GitHub Issues and Pull Requests
+
+| Link | Topic | Where in this skill |
+| --- | --- | --- |
+| [dotnet/runtime#124994](https://github.com/dotnet/runtime/pull/124994) | Split diagnostic pipeline, `CompilationProvider` at the output step, `Location.Create(tree, span)` so `#pragma` suppression works | `SKILL.md`, `pipeline-design.md`, `testing.md` |
+| [dotnet/roslyn#68291](https://github.com/dotnet/roslyn/issues/68291) | `Diagnostic` and `Location` are not value-equatable; store diagnostic data in value records | `pipeline-design.md` |
+
 ## Known Corrections to the Sources
 
 - Part 10's banned-type check uses an exact-type assertion against `ISymbol`, which never matches an interface; `testing.md` uses an assignability check instead.

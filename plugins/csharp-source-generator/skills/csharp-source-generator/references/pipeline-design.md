@@ -83,12 +83,26 @@ Instead, require an explicit marker attribute on the target and write an analyze
 
 ## Diagnostics as Cacheable Data
 
-Prefer a separate `DiagnosticAnalyzer`; it never affects generator caching. When the generator must report diagnostics, carry plain data and create `Diagnostic` only at the output edge, in a pipeline split from source generation. `EquatableArray<T>` below stands for whatever structural array wrapper the repository uses.
+Prefer a separate `DiagnosticAnalyzer`; it never affects generator caching. When the generator must report diagnostics:
+
+- Models carry only equatable diagnostic data: descriptor, file path, `TextSpan`, `LinePositionSpan`, and string message arguments. Never store `Diagnostic`, `Location`, or `SyntaxTree`.
+- Split the results into two pipelines. Diagnostic data changes whenever a span moves (for example, a blank line added above the target). If diagnostics share a pipeline with the model, every such edit invalidates code generation. The source pipeline uses `Select` to keep only the model, so the model stays equal and `Emit` stays cached. Only the cheap diagnostic pipeline re-runs.
+- At the diagnostic output step, combine with `CompilationProvider`, find the `SyntaxTree` by file path, and create the location with `Location.Create(tree, span)`. A location created from a path and a span alone is an `ExternalFile` location, and `#pragma warning disable` and `[SuppressMessage]` do not apply to it. `.editorconfig` severity and `NoWarn` still apply.
+
+`EquatableArray<T>` below stands for whatever structural array wrapper the repository uses.
 
 ```csharp
 internal sealed record LocationInfo(string FilePath, TextSpan TextSpan, LinePositionSpan LineSpan)
 {
-    public Location ToLocation() => Location.Create(FilePath, TextSpan, LineSpan);
+    // A SourceFile location honors #pragma and [SuppressMessage].
+    // Fall back to an ExternalFile location when the tree is not in the compilation.
+    public Location ToLocation(Compilation compilation)
+    {
+        SyntaxTree? tree = compilation.SyntaxTrees.FirstOrDefault(t => t.FilePath == FilePath);
+        return tree is null
+            ? Location.Create(FilePath, TextSpan, LineSpan)
+            : Location.Create(tree, TextSpan);
+    }
 
     public static LocationInfo? From(Location location)
         => location.SourceTree is null
@@ -100,8 +114,8 @@ internal sealed record LocationInfo(string FilePath, TextSpan TextSpan, LinePosi
 // Message arguments must be strings or other equatable values, never symbols.
 internal sealed record DiagnosticInfo(DiagnosticDescriptor Descriptor, LocationInfo? Location, EquatableArray<string> MessageArgs)
 {
-    public Diagnostic ToDiagnostic()
-        => Diagnostic.Create(Descriptor, Location?.ToLocation(), MessageArgs.ToArray());
+    public Diagnostic ToDiagnostic(Compilation compilation)
+        => Diagnostic.Create(Descriptor, Location?.ToLocation(compilation), MessageArgs.ToArray());
 }
 
 internal sealed record Result<TValue>(TValue? Value, EquatableArray<DiagnosticInfo> Diagnostics)
@@ -111,14 +125,20 @@ internal sealed record Result<TValue>(TValue? Value, EquatableArray<DiagnosticIn
 ```csharp
 IncrementalValuesProvider<Result<MyModel>> results = /* FAWMN transform returning Result<MyModel> */;
 
-context.RegisterSourceOutput(
-    results.SelectMany(static (r, _) => r.Diagnostics),
-    static (spc, info) => spc.ReportDiagnostic(info.ToDiagnostic()));
-
+// Source pipeline: the model only. Never combine it with CompilationProvider.
 context.RegisterSourceOutput(
     results.Where(static r => r.Value is not null).Select(static (r, _) => r.Value!),
     static (spc, model) => Emit(spc, model));
+
+// Diagnostic pipeline: recover the SyntaxTree only at the output step.
+context.RegisterSourceOutput(
+    results.SelectMany(static (r, _) => r.Diagnostics).Combine(context.CompilationProvider),
+    static (spc, pair) => spc.ReportDiagnostic(pair.Left.ToDiagnostic(pair.Right)));
 ```
+
+- `CompilationProvider` is acceptable here only because this is the final output step. Nothing downstream is cached, and the work per compilation is one tree lookup per diagnostic. With no diagnostics, `SelectMany` yields nothing and the step does no work.
+- The linear `FirstOrDefault` search is fine because diagnostics are rare. Do not build a `ToDictionary` over `FilePath`: in-memory trees can share an empty path and make it throw.
+- Reference implementation: [dotnet/runtime#124994](https://github.com/dotnet/runtime/pull/124994) applies this pattern to the System.Text.Json, LoggerMessage, Configuration.Binder, and Regex generators.
 
 ## Output Registrations
 
